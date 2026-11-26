@@ -39,21 +39,20 @@ public class BillForceOverServiceImpl extends BaseBean implements BillForceOverS
             this.writeLog("---" + SERVICE_NAME + " 参数 billType:" + billType);
             this.writeLog("---" + SERVICE_NAME + " 参数 requestId:" + requestId);
             this.writeLog("---" + SERVICE_NAME + " 参数 operator1:" + operator);
-      if (("Quotation".equals(billType)
-              || "ContractForm".equals(billType)
-              || "ServiceRecord".equals(billType)
-              || "Outsourcing".equals(billType)
-              || "OutsourcingPayment".equals(billType)
-              || "CalibrateMaintainApply".equals(billType)
-              || "CalibrateMaintainPayment".equals(billType)
-              || "StandardApply".equals(billType)
-              || "AdvancePayment".equals(billType)
-              || "AdvancePaymentOffset".equals(billType)
-              || "ClearSalesOrder".equals(billType)
-              || "ModifyItemAmount".equals(billType)
-              || "CancelProject".equals(billType))
-          && !"".equals(requestId)) {
-      } else {
+            if (("Quotation".equals(billType) ||
+                    "ContractForm".equals(billType) ||
+                    "ServiceRecord".equals(billType) ||
+                    "Outsourcing".equals(billType) ||
+                    "OutsourcingPayment".equals(billType) ||
+                    "CalibrateMaintainApply".equals(billType) ||
+                    "CalibrateMaintainPayment".equals(billType) ||
+                    "StandardApply".equals(billType) ||
+                    "AdvanceReceipts".equals(billType) ||
+                    "AdvanceReceiptsOffset".equals(billType) ||
+                    "ClearSalesOrder".equals(billType) ||
+                    "ModifyItemAmount".equals(billType) ||
+                    "CancelProject".equals(billType)) &&
+                    !"".equals(requestId)) {} else {
                 result.put("code", "-1");
                 result.put("message", "单据类型或者参数无效");
                 return result.toString();
@@ -83,37 +82,18 @@ public class BillForceOverServiceImpl extends BaseBean implements BillForceOverS
                 return result.toString();
             }
             result.put("message", res);
-            String tableName = "";
-            if ("Quotation".equals(billType) && !"".equals(requestId)) {
-                tableName = logicService.getSystemConfigValue("Quotation_TABLE", rs);
-            } else if ("ContractForm".equals(billType) && !"".equals(requestId)) {
-                tableName = logicService.getSystemConfigValue("ContractForm_TABLE", rs);
-            } else if ("ServiceRecord".equals(billType) && !"".equals(requestId)) {
-                tableName = logicService.getSystemConfigValue("ServiceRecord_TABLE", rs);
-            } else if ("Outsourcing".equals(billType) && !"".equals(requestId)) {
-                tableName = logicService.getSystemConfigValue("Outsourcing_TABLE", rs);
-            } else if ("OutsourcingPayment".equals(billType) && !"".equals(requestId)) {
-                tableName = logicService.getSystemConfigValue("Outsourcing_Payment_TABLE", rs);
-            } else if ("CalibrateMaintainApply".equals(billType) && !"".equals(requestId)) {
-                tableName = logicService.getSystemConfigValue("RepairAppForm_TABLE", rs);
-            } else if ("CalibrateMaintainPayment".equals(billType) && !"".equals(requestId)) {
-                tableName = logicService.getSystemConfigValue("CalibrateMaintainPayment_TABLE", rs);
-            } else if ("StandardApply".equals(billType) && !"".equals(requestId)) {
-                tableName = logicService.getSystemConfigValue("StandardApply_TABLE", rs);
-      } else if ("AdvancePayment".equals(billType) && !"".equals(requestId)) {
-        tableName = logicService.getSystemConfigValue("AdvancePayment_TABLE", rs);
-      } else if ("AdvancePaymentOffset".equals(billType) && !"".equals(requestId)) {
-        tableName = logicService.getSystemConfigValue("AdvancePaymentOffset_TABLE", rs);
-      } else if ("ClearSalesOrder".equals(billType) && !"".equals(requestId)) {
-        tableName = logicService.getSystemConfigValue("ClearSalesOrder_TABLE", rs);
-      } else if ("ModifyItemAmount".equals(billType) && !"".equals(requestId)) {
-        tableName = logicService.getSystemConfigValue("ModifyItemAmount_TABLE", rs);
-      } else if ("CancelProject".equals(billType) && !"".equals(requestId)) {
-        tableName = logicService.getSystemConfigValue("CancelProject_TABLE", rs);
+            String configKey = "";
+            if ("CalibrateMaintainApply".equals(billType)) {
+                configKey = "RepairAppForm_TABLE";
+            } else if ("OutsourcingPayment".equals(billType)) {
+                configKey = "Outsourcing_Payment_TABLE";
+            } else {
+                configKey = billType + "_TABLE";
             }
-            if ("".equals(tableName)) {
+            String tableName = logicService.getSystemConfigValue(configKey, rs);
+            if (("").equals(tableName) || ("").equals(configKey)) {
                 result.put("code", "-1");
-                result.put("message", "流程表名获取失败");
+                result.put("message", "流程表名获取失败:"+configKey);
                 return result.toString();
             }
             String updateSql = "update " + tableName + " set billStatus=4 where requestId in(" + requestId + ")";

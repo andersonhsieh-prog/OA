@@ -16,6 +16,7 @@ import weaver.general.BaseBean;
 import weaver.general.Util;
 import weaver.hrm.User;
 import weaver.workflow.webservices.*;
+
 /**
  * Lams单据接收接口：报价单
  */
@@ -45,76 +46,49 @@ public class BillFromLamsToOaServiceImpl extends BaseBean implements BillFromLam
             String bill_type = Util.null2String(jsonObject.get("billType"));
             JSONObject dataJson = JSONObject.fromObject(Util.null2String(jsonObject.get("data")));
             writeLog(SERVICE_NAME + " bill_type：" + bill_type);
+            String workflowName = "";
+            String workflowId = "";
+            if ("CalibrateMaintainApply".equals(bill_type)) {
+                workflowName = "RepairAppForm_WF_ID";
+            } else if ("OutsourcingPayment".equals(bill_type)) {
+                workflowName="Outsourcing_Payment_WF_ID";
+            }
+            else {
+                workflowName = bill_type + "_WF_ID";
+            }
+            workflowId = logicService.getSystemConfigValue(workflowName, rs);
+            if (("").equals(workflowId)) {
+                result.put("code", "-1");
+                result.put("message", "单据类型有误:" + bill_type);
+                return result.toString();
+            }
+            String configKey = "";
+            if ("CalibrateMaintainApply".equals(bill_type)) {
+                configKey = "RepairAppForm_TABLE";
+            } else if ("OutsourcingPayment".equals(bill_type)) {
+                configKey = "Outsourcing_Payment_TABLE";
+            } else {
+                configKey = bill_type + "_TABLE";
+            }
+            String tableName = logicService.getSystemConfigValue(configKey, rs);
+            if (("").equals(tableName) || ("").equals(configKey)) {
+                result.put("code", "-1");
+                result.put("message", "流程表名获取失败:"+configKey);
+                return result.toString();
+            }
             if ("Quotation".equals(bill_type)) {
-                String workflowId = logicService.getSystemConfigValue("Quotation_WF_ID", rs);
                 result = createWfForQuotation(workflowId, "Quotation", dataJson);
             } else if ("ContractForm".equals(bill_type)) {
-                String workflowId = logicService.getSystemConfigValue("ContractForm_WF_ID", rs);
                 result = createWfForContractForm(workflowId, "ContractForm", dataJson);
             } else if ("ServiceRecord".equals(bill_type)) {
-                String workflowId = logicService.getSystemConfigValue("ServiceRecord_WF_ID", rs);
                 result = createWfForServiceRecord(workflowId, "ServiceRecord", dataJson);
             } else if ("Outsourcing".equals(bill_type)) {
-                String workflowId = logicService.getSystemConfigValue("Outsourcing_WF_ID", rs);
-                String tableName = logicService.getSystemConfigValue("Outsourcing_TABLE", rs);
                 result = createWfForOutsourcing(workflowId, tableName, "Outsourcing", dataJson);
             } else if ("OutsourcingPayment".equals(bill_type)) {
-                String workflowId = logicService.getSystemConfigValue("Outsourcing_Payment_WF_ID", rs);
-                String tableName = logicService.getSystemConfigValue("Outsourcing_Payment_TABLE", rs);
                 result = createWfForOutsourcingPayment(workflowId, "Outsourcing_Payment", tableName, dataJson, logicService);
-            } else if ("CalibrateMaintainApply".equals(bill_type)) { //维修申请单流程
-                String workflowId = logicService.getSystemConfigValue("RepairAppForm_WF_ID", rs);
-                String tableName = logicService.getSystemConfigValue("RepairAppForm_TABLE", rs);
-                RepairAppFormUtil rafuApply = new RepairAppFormUtil();
-                result = rafuApply.createWf(bill_type, workflowId, "CalibrateMaintainApply", tableName, dataJson, logicService);
-            } else if ("CalibrateMaintainPayment".equals(bill_type)) { //维修付款申请单流程
-                String workflowId = logicService.getSystemConfigValue("CalibrateMaintainPayment_WF_ID", rs);
-                String tableName = logicService.getSystemConfigValue("CalibrateMaintainPayment_TABLE", rs);
-                RepairAppFormUtil rafuPayment = new RepairAppFormUtil();
-                result = rafuPayment.createWf(bill_type, workflowId, "CalibrateMaintainPayment", tableName, dataJson, logicService);
-            } else if ("StandardApply".equals(bill_type)) { // 新增法規標準
-                String workflowId = logicService.getSystemConfigValue("StandardApply_WF_ID", rs);
-                String tableName = logicService.getSystemConfigValue("StandardApply_TABLE", rs);
-                RepairAppFormUtil rafuStandardNewApply = new RepairAppFormUtil();
-                result = rafuStandardNewApply.createWf(bill_type, workflowId, "StandardApply", tableName, dataJson, logicService);
-            } else if ("ExchangeRate".equals(bill_type)) { // ExchangeRate
-                String workflowId = logicService.getSystemConfigValue("ExchangeRate_WF_ID", rs);
-                String tableName = logicService.getSystemConfigValue("ExchangeRate_TABLE", rs);
-                RepairAppFormUtil rafuExchangeRate = new RepairAppFormUtil();
-                result = rafuExchangeRate.createWf(bill_type, workflowId, "ExchangeRate", tableName, dataJson, logicService);
-            } else if ("FuelAllowance".equals(bill_type)) { // FuelAllowance
-                String workflowId = logicService.getSystemConfigValue("FuelAllowance_WF_ID", rs);
-                String tableName = logicService.getSystemConfigValue("FuelAllowance_TABLE", rs);
-                RepairAppFormUtil rafuFuelAllowance = new RepairAppFormUtil();
-                result = rafuFuelAllowance.createWf(bill_type, workflowId, "FuelAllowance", tableName, dataJson, logicService);
-            } else if ("AdvancePayment".equals(bill_type)) { // AdvancePayment
-                String workflowId = logicService.getSystemConfigValue("AdvancePayment_WF_ID", rs);
-                String tableName = logicService.getSystemConfigValue("AdvancePayment_TABLE", rs);
-                RepairAppFormUtil rafuAdvancePayment = new RepairAppFormUtil();
-                result = rafuAdvancePayment.createWf(bill_type, workflowId, "AdvancePayment", tableName, dataJson, logicService);
-            } else if ("AdvancePaymentOffset".equals(bill_type)) { // AdvancePaymentOffset
-                String workflowId = logicService.getSystemConfigValue("AdvancePaymentOffset_WF_ID", rs);
-                String tableName = logicService.getSystemConfigValue("AdvancePaymentOffset_TABLE", rs);
-                RepairAppFormUtil rafuAdvancePaymentOffset = new RepairAppFormUtil();
-                result = rafuAdvancePaymentOffset.createWf(bill_type, workflowId, "AdvancePaymentOffset", tableName, dataJson, logicService);
-            } else if ("ClearSalesOrder".equals(bill_type)) { // ClearSalesOrder
-                String workflowId = logicService.getSystemConfigValue("ClearSalesOrder_WF_ID", rs);
-                String tableName = logicService.getSystemConfigValue("ClearSalesOrder_TABLE", rs);
-                RepairAppFormUtil rafuClearSalesOrder = new RepairAppFormUtil();
-                result = rafuClearSalesOrder.createWf(bill_type, workflowId, "ClearSalesOrder", tableName, dataJson, logicService);
-            } else if ("ModifyItemAmount".equals(bill_type)) { // ModifyItemAmount
-                String workflowId = logicService.getSystemConfigValue("ModifyItemAmount_WF_ID", rs);
-                String tableName = logicService.getSystemConfigValue("ModifyItemAmount_TABLE", rs);
-                RepairAppFormUtil rafuModifyItemAmount = new RepairAppFormUtil();
-                result = rafuModifyItemAmount.createWf(bill_type, workflowId, "ModifyItemAmount", tableName, dataJson, logicService);
-            } else if ("CancelProject".equals(bill_type)) { // CancelProject
-                String workflowId = logicService.getSystemConfigValue("CancelProject_WF_ID", rs);
-                String tableName = logicService.getSystemConfigValue("CancelProject_TABLE", rs);
-                RepairAppFormUtil rafuCancelProject = new RepairAppFormUtil();
-                result = rafuCancelProject.createWf(bill_type, workflowId, "CancelProject", tableName, dataJson, logicService);
             } else {
-                result.put("code", "-1");
-                result.put("message", "单据类型有误:"+bill_type);
+                RepairAppFormUtil rafuApply = new RepairAppFormUtil();
+                result = rafuApply.createWf(bill_type, workflowId, bill_type, tableName, dataJson, logicService);
             }
         } catch (Exception e) {
             result.put("code", "-1");
@@ -125,6 +99,7 @@ public class BillFromLamsToOaServiceImpl extends BaseBean implements BillFromLam
         writeLog(SERVICE_NAME + " result：" + result.toString());
         return result.toString();
     }
+
     /**
      * 报价单
      *
